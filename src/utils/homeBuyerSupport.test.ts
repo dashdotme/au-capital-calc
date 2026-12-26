@@ -20,6 +20,9 @@ describe('first home owner grant', () => {
     expect(firstHomeGrant(home({ newHome: true }))).toBe(30000);
     expect(firstHomeGrant(home({ newHome: true, propertyPrice: 760000 }))).toBe(0);
     expect(firstHomeGrant(home({ newHome: true, state: 'SA', propertyPrice: 2000000 }))).toBe(15000);
+    expect(firstHomeGrant(home({ newHome: true, state: 'WA', propertyPrice: 800000 }))).toBe(10000);
+    expect(firstHomeGrant(home({ newHome: true, state: 'WA', propertyPrice: 805000 }))).toBe(0);
+    expect(firstHomeGrant(home({ newHome: true, state: 'NT', propertyPrice: 1200000 }))).toBe(50000);
   });
 
   it('pays nothing on established homes, to repeat buyers or in the ACT', () => {

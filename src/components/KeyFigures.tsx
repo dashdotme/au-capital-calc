@@ -8,6 +8,8 @@ interface KeyFiguresProps {
   scenarioResults: ScenarioResults | null;
   crossoverYear: number | null;
   timeHorizon: number;
+  /** Share (%) of the monthly saving that gets invested */
+  investedShare: number;
   /** Share of simulations where buying ends ahead; null until a fresh run exists */
   monteCarloBuyProbability: number | null;
   onOpenRisk: () => void;
@@ -31,6 +33,7 @@ export default function KeyFigures({
   scenarioResults,
   crossoverYear,
   timeHorizon,
+  investedShare,
   monteCarloBuyProbability,
   onOpenRisk,
 }: KeyFiguresProps) {
@@ -53,7 +56,7 @@ export default function KeyFigures({
         <Tile
           label="Year 1 housing cost / month"
           value={<>{formatCurrency(ownMonthly)} <span className="text-sm text-muted">vs {formatCurrency(rentMonthly)}</span></>}
-          note={`Own vs rent. The ${ownMonthly > rentMonthly ? 'renter' : 'owner'} invests the ${formatCurrency(gap)} gap.`}
+          note={`Own vs rent. The ${ownMonthly > rentMonthly ? 'renter' : 'owner'} ${investedShare >= 100 ? 'invests' : investedShare <= 0 ? 'spends' : `invests ${Math.round(investedShare)}% of`} the ${formatCurrency(gap)} gap.`}
         />
       </div>
       <div className={tileClass}>

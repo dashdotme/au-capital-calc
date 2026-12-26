@@ -6,8 +6,9 @@
 //   exempt to $600k, sliding concession to $750k.
 // - QLD: home concession rates; first home concession exempts to $700k, tapering in $10k
 //   steps to nothing at $800k. First home buyers pay nothing on a new home (from 1 May 2025).
-// - WA: general rates; first home owner rate (Perth and Peel, from 21 Mar 2025) exempts to
-//   $500k, then $13.63 per $100 over $500k up to $700k.
+// - WA: general rates; first home owner rate (agreements from 7 May 2026) exempts to $600k,
+//   then $16.15 per $100 over $600k up to $800k (WA "Duties fact sheet – first home owner
+//   rate", updated 27 Aug 2026, read 26 Dec 2026). It lists one rate, with no regional split.
 // - SA: general rates; first home buyers pay nothing on a new home (from 6 Jun 2024) and
 //   get no relief on an established one.
 // - TAS: general rates; the established-home exemption ended for settlements after 30 Jun 2026.
@@ -156,8 +157,8 @@ export const STAMP_DUTY_RULES: Record<AuState, StateRules> = {
   WA: {
     name: 'Western Australia',
     standard: (v) => scale(WA, v),
-    firstHome: (v) => (v <= 500000 ? 0 : v <= 700000 ? 0.1363 * (v - 500000) : scale(WA, v)),
-    firstHomeNote: 'nothing up to $500k, reduced up to $700k in Perth and Peel ($750k elsewhere)',
+    firstHome: (v) => (v <= 600000 ? 0 : v <= 800000 ? 0.1615 * (v - 600000) : scale(WA, v)),
+    firstHomeNote: 'nothing up to $600k, reduced up to $800k',
   },
   SA: {
     name: 'South Australia',

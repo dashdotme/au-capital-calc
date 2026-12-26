@@ -223,6 +223,16 @@ export function reformMonthOf(inv: Pick<InvestmentInputs, 'cgtRules' | 'monthsTo
   return inv.monthsToReform ?? monthsUntilReform(new Date());
 }
 
+/**
+ * Dividend yield (annual decimal) in a year returning `annualReturn`. All of a cash account's
+ * return is interest, so its yield follows the return in every scenario and simulated year.
+ */
+export function dividendYieldIn(inv: Pick<InvestmentInputs, 'portfolio' | 'dividendYield'>, annualReturn: number): number {
+  if (inv.portfolio !== 'cash') return (inv.dividendYield ?? 0) / 100;
+  // Paid monthly, so this is the monthly rate × 12, which leaves no price growth
+  return 12 * (Math.pow(1 + Math.max(0, annualReturn), 1 / 12) - 1);
+}
+
 export function runComparison(
   propertyInputs: PropertyInputs,
   rentInputs: RentInputs,
@@ -240,7 +250,6 @@ export function runComparison(
   const marginalTaxRate = investmentInputs.marginalTaxRate / 100;
   const feeRate = investmentInputs.stockTransactionCost / 100;
   const inflation = investmentInputs.inflationRate / 100;
-  const dividendYield = (investmentInputs.dividendYield ?? 0) / 100;
   const frankingLevel = (investmentInputs.frankingLevel ?? 0) / 100;
   const reinvestDividends = investmentInputs.dividendReinvestment ?? true;
   const managementFee = (investmentInputs.managementFee ?? 0) / 100;
@@ -380,6 +389,7 @@ export function runComparison(
   for (let year = 1; year <= years; year++) {
     const interestRate = rateFor(paths.interestRate, year, baseInterestRate);
     const stockReturn = rateFor(paths.stockMarketReturn, year, baseStockReturn) / 100 - managementFee;
+    const dividendYield = dividendYieldIn(investmentInputs, stockReturn);
     const propertyGrowth = (rateFor(paths.propertyGrowthRate, year, basePropertyGrowth) - newHomeGrowthDrag(propertyInputs, year)) / 100;
     const rentIncrease = rateFor(paths.rentIncreaseRate, year, baseRentIncrease) / 100;
 
@@ -657,9 +667,11 @@ export function withMetric(
       return [propertyInputs, { ...rentInputs, [metricKey]: value }, investmentInputs];
     case 'stockMarketReturn':
     case 'propertyGrowthRate':
-    case 'dividendYield':
     case 'investedShare':
       return [propertyInputs, rentInputs, { ...investmentInputs, [metricKey]: value }];
+    case 'dividendYield':
+      // A chosen yield is a custom portfolio: the cash preset would ignore it
+      return [propertyInputs, rentInputs, { ...investmentInputs, dividendYield: value, portfolio: undefined }];
     default:
       return [propertyInputs, rentInputs, investmentInputs];
   }

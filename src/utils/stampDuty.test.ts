@@ -31,7 +31,7 @@ describe('first home buyer stamp duty', () => {
     expect(calculateStampDuty('NSW', 800000, true)).toBe(0);
     expect(calculateStampDuty('VIC', 600000, true)).toBe(0);
     expect(calculateStampDuty('QLD', 700000, true)).toBe(0);
-    expect(calculateStampDuty('WA', 500000, true)).toBe(0);
+    expect(calculateStampDuty('WA', 600000, true)).toBe(0);
     expect(calculateStampDuty('ACT', 1500000, true)).toBe(0);
   });
 
@@ -43,14 +43,16 @@ describe('first home buyer stamp duty', () => {
     expect(calculateStampDuty('VIC', 625000, true)).toBe(5428);
     // QLD $750k: home concession $19,600 less the $8,675 first home concession
     expect(calculateStampDuty('QLD', 750000, true)).toBe(10925);
-    expect(calculateStampDuty('WA', 600000, true)).toBe(13630);
+    // WA from 7 May 2026: $16.15 per $100 over $600k
+    expect(calculateStampDuty('WA', 700000, true)).toBe(16150);
+    expect(calculateStampDuty('WA', 800000, true)).toBe(32300);
   });
 
   it('pays full duty above the caps and where there is no established-home relief', () => {
     expect(calculateStampDuty('NSW', 1000000, true)).toBe(calculateStampDuty('NSW', 1000000, false));
     expect(calculateStampDuty('VIC', 760000, true)).toBe(calculateStampDuty('VIC', 760000, false));
     expect(calculateStampDuty('QLD', 800000, true)).toBe(calculateStampDuty('QLD', 800000, false));
-    expect(calculateStampDuty('WA', 710000, true)).toBe(calculateStampDuty('WA', 710000, false));
+    expect(calculateStampDuty('WA', 810000, true)).toBe(calculateStampDuty('WA', 810000, false));
     for (const state of ['SA', 'TAS', 'NT'] as const) {
       expect(calculateStampDuty(state, 600000, true)).toBe(calculateStampDuty(state, 600000, false));
     }

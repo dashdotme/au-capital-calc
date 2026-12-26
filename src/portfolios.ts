@@ -76,7 +76,8 @@ export const PORTFOLIOS: PortfolioPreset[] = [
     id: 'cash',
     name: 'Cash savings',
     example: 'HISA',
-    // All of the return is interest, taxed each year at the marginal rate
+    // All of the return is interest, taxed each year at the marginal rate; the engine keeps the
+    // yield equal to the return when that changes (dividendYieldIn)
     returns: { pessimistic: 4.75, baseline: 3.75, optimistic: 2.75 },
     dividendYield: 3.75,
     frankingLevel: 0,

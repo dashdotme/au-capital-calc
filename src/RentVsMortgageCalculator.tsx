@@ -689,6 +689,7 @@ export default function RentVsMortgageCalculator() {
                 scenarioResults={scenarios}
                 crossoverYear={crossoverYear}
                 timeHorizon={timeHorizon}
+                investedShare={investmentInputs.investedShare ?? 100}
                 monteCarloBuyProbability={monteCarloRun && !monteCarloStale ? monteCarloRun.results.buyBetterProbability : null}
                 onOpenRisk={openRisk}
               />

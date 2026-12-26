@@ -12,7 +12,7 @@ AU Capital Calc is a set of Australian financial calculators: renting vs buying 
 - `npm run build` - Type-check with TypeScript and build for production
 - `npm run lint` - Run ESLint on the codebase
 - `npm run preview` - Preview production build locally
-- `npm test` - Run engine invariant tests (`src/utils/calculations.test.ts`), falsification tests (`src/utils/falsifiability.test.ts`: closed-form oracles, accounting identities, metamorphic relations, seeded fuzz) retirement/move tests (`src/utils/retirement.test.ts`, checked against published Services Australia and ATO figures) and investment property tests (`src/utils/investmentProperty.test.ts`, checked against the Budget 2026–27 tax explainer cameo, QRO's duty example and the state land tax schedules) and share-link tests (`src/utils/shareState.test.ts`)
+- `npm test` - Run engine invariant tests (`src/utils/calculations.test.ts`), falsification tests (`src/utils/falsifiability.test.ts`: closed-form oracles, accounting identities, metamorphic relations, seeded fuzz) retirement/move tests (`src/utils/retirement.test.ts`, checked against published Services Australia and ATO figures) and investment property tests (`src/utils/investmentProperty.test.ts`, checked against the Budget 2026–27 tax explainer cameo, QRO's duty example and the state land tax schedules) share-link tests (`src/utils/shareState.test.ts`) and regressions from the Dec 2026 accuracy audit (`src/utils/auditFixes.test.ts`)
 
 ## Architecture
 

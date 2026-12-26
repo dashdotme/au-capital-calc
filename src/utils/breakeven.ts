@@ -19,54 +19,48 @@ function calculateDifference(
   );
 }
 
+/** Steps the search range is scanned in before narrowing down; fine enough to catch a result that flips and flips back */
+const SCAN_STEPS = 20;
+
 /**
- * Binary search to find the break-even value for a given metric
+ * The value nearest to today's at which the winner changes, or null if it never does within the
+ * range. Scans outward from the current value rather than comparing the two ends, because some
+ * metrics (dividend yield) can flip the result and then flip it back.
  */
 function findBreakEven(
-  propertyInputs: PropertyInputs,
-  rentInputs: RentInputs,
-  investmentInputs: InvestmentInputs,
-  years: number,
-  metricKey: string,
+  favorsBuyAt: (value: number) => boolean,
+  currentValue: number,
+  currentFavorsBuy: boolean,
   minValue: number,
-  maxValue: number,
-  tolerance: number = 1000 // Within $1k is close enough
+  maxValue: number
 ): number | null {
-  const maxIterations = 50;
-  let iteration = 0;
+  const step = (maxValue - minValue) / SCAN_STEPS;
+  if (!(step > 0)) return null;
+  const grid = Array.from({ length: SCAN_STEPS + 1 }, (_, i) => minValue + i * step);
 
-  // Check if break-even exists in range
-  const minDiff = calculateDifference(propertyInputs, rentInputs, investmentInputs, years, metricKey, minValue);
-  const maxDiff = calculateDifference(propertyInputs, rentInputs, investmentInputs, years, metricKey, maxValue);
-
-  // If same sign, no break-even in this range
-  if ((minDiff > 0 && maxDiff > 0) || (minDiff < 0 && maxDiff < 0)) {
+  /** First flip along `points`, which run away from the current value */
+  const search = (points: number[]): number | null => {
+    let same = currentValue;
+    for (const point of points) {
+      if (favorsBuyAt(point) === currentFavorsBuy) {
+        same = point;
+        continue;
+      }
+      let flipped = point;
+      while (Math.abs(flipped - same) > 0.001) {
+        const mid = (same + flipped) / 2;
+        if (favorsBuyAt(mid) === currentFavorsBuy) same = mid;
+        else flipped = mid;
+      }
+      return flipped;
+    }
     return null;
-  }
+  };
 
-  let low = minValue;
-  let high = maxValue;
-
-  while (iteration < maxIterations && (high - low) > 0.01) {
-    const mid = (low + high) / 2;
-    const diff = calculateDifference(propertyInputs, rentInputs, investmentInputs, years, metricKey, mid);
-
-    if (Math.abs(diff) < tolerance) {
-      return mid;
-    }
-
-    // Standard binary search: we know minDiff and maxDiff have opposite signs
-    // If diff has same sign as minDiff, move low up; otherwise move high down
-    if ((diff > 0 && minDiff > 0) || (diff < 0 && minDiff < 0)) {
-      low = mid;
-    } else {
-      high = mid;
-    }
-
-    iteration++;
-  }
-
-  return (low + high) / 2;
+  const above = search(grid.filter((v) => v > currentValue));
+  const below = search(grid.filter((v) => v < currentValue).reverse());
+  if (above === null || below === null) return above ?? below;
+  return above - currentValue <= currentValue - below ? above : below;
 }
 
 /**
@@ -190,11 +184,9 @@ export function calculateBreakEven(
   const results: BreakEvenResult[] = metrics.map(({ key, current }) => {
     const [min, max] = getSearchRange(key, current);
     const breakEvenValue = findBreakEven(
-      propertyInputs,
-      rentInputs,
-      investmentInputs,
-      years,
-      key,
+      (value) => calculateDifference(propertyInputs, rentInputs, investmentInputs, years, key, value) < 0,
+      current,
+      currentFavorsBuy,
       min,
       max
     );

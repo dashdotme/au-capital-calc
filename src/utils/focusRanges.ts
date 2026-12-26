@@ -6,81 +6,31 @@ export interface FocusRange {
   extremeHigh: number;
 }
 
+/** How far the outer handles sit from today's value, in points: [moderate, extreme]. Judgment calls. */
+const SPREADS: Record<string, [near: number, far: number]> = {
+  interestRate: [1, 2],
+  rentIncreaseRate: [1, 2],
+  stockMarketReturn: [2, 4],
+  propertyGrowthRate: [1, 2],
+  maintenanceRate: [0.5, 1],
+  dividendYield: [1, 2],
+};
+
+/** Five values in ascending order around the current one, which is always the middle. */
 export function calculateFocusRange(metricKey: string, baselineValue: number): FocusRange {
-  switch (metricKey) {
-    case 'interestRate':
-      return {
-        extremeLow: 2.5,
-        moderateLow: 3.5,
-        baseline: baselineValue,
-        moderateHigh: 5.5,
-        extremeHigh: 7,
-      };
-
-    case 'rentIncreaseRate':
-      return {
-        extremeLow: 0,
-        moderateLow: 2,
-        baseline: baselineValue,
-        moderateHigh: 4,
-        extremeHigh: 6,
-      };
-
-    case 'stockMarketReturn':
-      return {
-        extremeLow: 4,
-        moderateLow: 6,
-        baseline: baselineValue,
-        moderateHigh: 10,
-        extremeHigh: 12,
-      };
-
-    case 'propertyGrowthRate':
-      return {
-        extremeLow: 2,
-        moderateLow: 3,
-        baseline: baselineValue,
-        moderateHigh: 6,
-        extremeHigh: 8,
-      };
-
-    case 'maintenanceRate':
-      return {
-        extremeLow: 0.5,
-        moderateLow: 0.75,
-        baseline: baselineValue,
-        moderateHigh: 1.75,
-        extremeHigh: 2.5,
-      };
-
-    case 'dividendYield':
-      return {
-        extremeLow: 0,
-        moderateLow: 1,
-        baseline: baselineValue,
-        moderateHigh: 3,
-        extremeHigh: 4,
-      };
-
-    case 'monthlyRent':
-      return {
-        extremeLow: Math.max(1000, baselineValue * 0.67),
-        moderateLow: Math.max(1500, baselineValue * 0.83),
-        baseline: baselineValue,
-        moderateHigh: baselineValue * 1.17,
-        extremeHigh: baselineValue * 1.33,
-      };
-
-    default:
-      // Generic percentage-based range
-      return {
-        extremeLow: baselineValue * 0.5,
-        moderateLow: baselineValue * 0.75,
-        baseline: baselineValue,
-        moderateHigh: baselineValue * 1.25,
-        extremeHigh: baselineValue * 1.5,
-      };
+  const b = baselineValue;
+  const spread = SPREADS[metricKey];
+  if (spread) {
+    const [near, far] = spread;
+    // Small values step down in proportion, so the low handles don't go below zero
+    const down = (points: number, share: number) => (b > 0 ? b - Math.min(points, b * share) : b - points);
+    return { extremeLow: down(far, 0.5), moderateLow: down(near, 0.25), baseline: b, moderateHigh: b + near, extremeHigh: b + far };
   }
+  if (metricKey === 'monthlyRent') {
+    return { extremeLow: b * 0.67, moderateLow: b * 0.83, baseline: b, moderateHigh: b * 1.17, extremeHigh: b * 1.33 };
+  }
+  const max = metricKey === 'investedShare' ? 100 : Infinity;
+  return { extremeLow: b * 0.5, moderateLow: b * 0.75, baseline: b, moderateHigh: Math.min(max, b * 1.25), extremeHigh: Math.min(max, b * 1.5) };
 }
 
 export function getMetricLabel(metricKey: string): string {
@@ -92,6 +42,7 @@ export function getMetricLabel(metricKey: string): string {
     maintenanceRate: 'Maintenance',
     dividendYield: 'Dividend yield',
     monthlyRent: 'Starting rent',
+    investedShare: 'Saving invested',
   };
   return labels[metricKey] || metricKey;
 }

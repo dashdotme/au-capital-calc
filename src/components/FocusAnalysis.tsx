@@ -60,7 +60,7 @@ export default function FocusAnalysis({
   const year5Index = Math.min(5, scenarios[0].length - 1);
   const finalIndex = scenarios[0].length - 1;
   const sliderMin = Math.min(0, Math.min(...sliderValues) * 0.5);
-  const sliderMax = Math.max(...sliderValues) * 1.5 || 1;
+  const sliderMax = metricKey === 'investedShare' ? 100 : Math.max(...sliderValues) * 1.5 || 1;
 
   return (
     <section aria-label={`Explore ${label}`} className="card flex flex-col gap-4 border-line-strong px-5 py-6 sm:px-7">

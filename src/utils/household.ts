@@ -13,7 +13,7 @@
 // just the difference, so filling the offset would pay the loan off with income the engine
 // never sees.)
 import type { InvestmentInputs, PropertyInputs, RentInputs } from '../types';
-import { Portfolio, calculateMortgagePayment, newHomeGrowthDrag, reformMonthOf, upfrontCostsOf, type RatePaths } from '../utils/calculations';
+import { Portfolio, calculateMortgagePayment, dividendYieldIn, newHomeGrowthDrag, reformMonthOf, upfrontCostsOf, type RatePaths } from '../utils/calculations';
 import { moveStampDuty } from './stampDuty';
 
 export interface Household {
@@ -76,7 +76,6 @@ export function simulateHousehold(
   const tax = investment.marginalTaxRate / 100;
   const feeRate = investment.stockTransactionCost / 100;
   const inflation = investment.inflationRate / 100;
-  const dividendYield = (investment.dividendYield ?? 0) / 100;
   const franking = (investment.frankingLevel ?? 0) / 100;
   const reinvest = investment.dividendReinvestment ?? true;
   const fee = (investment.managementFee ?? 0) / 100;
@@ -142,6 +141,7 @@ export function simulateHousehold(
   for (let year = 1; year <= years; year++) {
     const rate = paths.interestRate[year - 1];
     const stockReturn = paths.stockMarketReturn[year - 1] / 100 - fee;
+    const dividendYield = dividendYieldIn(investment, stockReturn);
     const propertyGrowth = Math.pow(1 + (paths.propertyGrowthRate[year - 1] - newHomeGrowthDrag(property, year)) / 100, 1 / 12) - 1;
     if (owns && rate !== currentRate) {
       currentRate = rate;

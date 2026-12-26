@@ -240,6 +240,9 @@ export const BUY_FIELDS: readonly Field[] = [
   ['todays-dollars', 'realTerms', 'bool'],
 ];
 
+/** `state=` value for a scenario with no state rules, where stamp duty is entered by hand */
+const NO_STATE = 'none';
+
 /** Values a city preset fills in; editing one by hand drops the city name */
 const CITY_KEYS = ['price', 'rent', 'state', 'duty', 'council', 'building-insurance'];
 /** Values a portfolio preset fills in */
@@ -265,7 +268,11 @@ export function encodeState(state: SharedState): string {
   // Worked out from the price, state and buyer on load
   if (state.property.state) skip.add('duty').add('grant');
   if (state.property.lmiEstimated) skip.add('lmi');
-  encodeFields(BUY_FIELDS, state, buyBase(city, portfolio), skip, params);
+  const base = buyBase(city, portfolio);
+  encodeFields(BUY_FIELDS, state, base, skip, params);
+  // encodeFields leaves out unset values, which would come back as the base's: say these two outright
+  if (!state.property.state && base.property.state) params.set('state', NO_STATE);
+  if (!state.property.lmiEstimated && base.property.lmiEstimated) params.set('lmi-estimated', 'no');
   return params.toString().replace(/%2C/g, ',');
 }
 

@@ -176,7 +176,7 @@ function buyGroups({ property: p, rent: r, investment: inv, horizon }: BuyValues
         {
           name: 'First home owner grant', ...pair(P.firstHomeGrant ?? 0, p.firstHomeGrant ?? 0, money),
           what: 'Paid to first home buyers on new homes under each state\'s price cap. It reduces the cash the buyer needs up front.',
-          source: 'NSW $10k to $600k; VIC $10k to $750k; QLD $30k to $750k; WA $10k to $750k; SA $15k; TAS $20k; NT $50k to $750k; ACT none (2026–27).',
+          source: 'NSW $10k to $600k; VIC $10k to $750k; QLD $30k to $750k; WA $10k to $800k; SA $15k; TAS $20k; NT $50k; ACT none (2026–27).',
         },
         {
           name: 'Lenders mortgage insurance', ...pair(P.lmi ?? 0, p.lmi ?? 0, money),
@@ -306,7 +306,7 @@ function buyGroups({ property: p, rent: r, investment: inv, horizon }: BuyValues
         },
         {
           name: 'Dividend yield', ...pair(I.dividendYield ?? 0, inv.dividendYield ?? 0, pct),
-          what: 'The part of the return paid out as dividends. It doesn\'t change the total return, only how much is taxed every year instead of when the shares are sold.',
+          what: 'The part of the return paid out as dividends. It doesn\'t change the total return, only how much is taxed every year instead of when the shares are sold. For cash savings the whole return is interest, taxed every year.',
           source: 'From the portfolio preset.',
         },
         {

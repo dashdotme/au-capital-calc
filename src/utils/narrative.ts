@@ -59,6 +59,23 @@ export function describeTiming(baseline: YearlySnapshot[], sellYear: number): st
   return `${name} takes the lead in year ${from} and keeps it.`;
 }
 
+/** Who leads in Property or Shares, year by year to the sale. */
+export function describePropertyLead(years: { year: number; propertyNet: number; sharesNet: number }[], sell: number): string {
+  const ahead = years.filter((y) => y.year <= sell).map((y) => y.propertyNet > y.sharesNet);
+  // First year of the unbroken run that reaches the sale (0-based; ahead.length if there is none)
+  let from = ahead.length;
+  while (from > 0 && ahead[from - 1]) from--;
+  const ledEarlier = ahead.slice(0, from).includes(true);
+  if (from === ahead.length) {
+    return ledEarlier
+      ? `The property leads for a while, but shares are ahead again by year ${sell}.`
+      : `Shares stay ahead for all ${sell} years.`;
+  }
+  if (from === 0) return 'The property is ahead from the first year.';
+  if (ledEarlier) return `The lead changes hands, and the property is ahead from year ${from + 1}.`;
+  return `Shares lead for the first ${from === 1 ? 'year' : `${from} years`} while the property pays off its stamp duty and costs.`;
+}
+
 function percent(value: number): string {
   return `${Number(value.toFixed(2))}%`;
 }
@@ -116,7 +133,7 @@ export function whyCards(baseline: YearlySnapshot[], sellYear: number, drivers: 
   const rent = first.rentAnnualCost / 12;
   const ownCostsMore = own >= rent;
   const ratio = ownCostsMore ? own / Math.max(rent, 1) : rent / Math.max(own, 1);
-  const howMuch = ratio >= 1.8 ? 'about twice as much' : ratio >= 1.15 ? `${Math.round((ratio - 1) * 100)}% more` : 'about the same';
+  const howMuch = ratio > 2.2 ? `about ${ratio.toFixed(1)} times as much` : ratio >= 1.8 ? 'about twice as much' : ratio >= 1.15 ? `${Math.round((ratio - 1) * 100)}% more` : 'about the same';
 
   const s = baseline[sellYear];
   const winner = winnerAt(s);

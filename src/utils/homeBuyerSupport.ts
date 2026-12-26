@@ -1,8 +1,10 @@
 // First home buyer support beyond stamp duty, and the derived purchase costs that depend on it.
 // - First Home Owner Grants (new homes only), contracts in 2026–27:
 //   NSW $10k up to $600k; VIC $10k up to $750k; QLD $30k up to $750k (kept at $30k in the
-//   2026–27 Budget); WA $10k up to $750k (south of the 26th parallel); SA $15k, no cap;
-//   TAS $20k, no cap (1 Jul 2026 – 30 Jun 2027); NT HomeGrown $50k up to $750k (to Sep 2027);
+//   2026–27 Budget); WA $10k up to $800k (south of the 26th
+//   parallel; raised from $750k in the 2026–27 Budget); SA $15k, no cap;
+//   TAS $20k, no cap (1 Jul 2026 – 30 Jun 2027); NT HomeGrown $50k, no cap
+//   (contracts to 30 Sep 2027; nt.gov.au via search summaries, Dec 2026);
 //   ACT none.
 // - Australian Government 5% Deposit Scheme (First Home Guarantee), from 1 Oct 2025: a first
 //   home buyer with at least 5% down pays no lenders mortgage insurance on a home at or below
@@ -18,11 +20,11 @@ const GRANTS: Record<AuState, { amount: number; cap: number | null } | null> = {
   NSW: { amount: 10000, cap: 600000 },
   VIC: { amount: 10000, cap: 750000 },
   QLD: { amount: 30000, cap: 750000 },
-  WA: { amount: 10000, cap: 750000 },
+  WA: { amount: 10000, cap: 800000 },
   SA: { amount: 15000, cap: null },
   TAS: { amount: 20000, cap: null },
   ACT: null,
-  NT: { amount: 50000, cap: 750000 },
+  NT: { amount: 50000, cap: null },
 };
 
 /** 5% Deposit Scheme price caps for capital cities (and NSW, VIC, QLD regional centres) */

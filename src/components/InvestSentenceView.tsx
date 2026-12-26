@@ -4,7 +4,7 @@ import type { IpInputs } from '../utils/investmentProperty';
 import { stampDutyFor } from '../utils/investmentProperty';
 import { AU_STATES, STAMP_DUTY_RULES } from '../utils/stampDuty';
 import { IP_SHARE_PRESETS, ipPortfolio, ipPortfolioFields } from '../utils/shareState';
-import { PORTFOLIO_PHRASES } from '../utils/narrative';
+import { PORTFOLIO_PHRASES, describePropertyLead } from '../utils/narrative';
 import { formatCompactCurrency, formatCurrency } from '../utils/format';
 import { AdornedInput } from './InputField';
 import SentencePill from './SentencePill';
@@ -78,17 +78,6 @@ export default function InvestSentenceView({ f, levers, flash, onChange, onSellY
     return { year: y.year, base, range: [Math.min(...range), Math.max(...range)] as [number, number] };
   });
   const ticks = niceTicks(Math.min(0, ...data.flatMap((d) => d.range)), Math.max(0, ...data.flatMap((d) => d.range)));
-
-  // When the property first pulls ahead for good
-  const aheadFrom = (() => {
-    let from: number | null = null;
-    for (const y of years) {
-      if (y.year > sell) break;
-      if (y.propertyNet > y.sharesNet) from ??= y.year;
-      else from = null;
-    }
-    return from;
-  })();
 
   const sentence = (
     <div className="m-0 max-w-[980px] text-[22px] leading-[1.65] font-medium tracking-tight text-ink-2 sm:text-[32px] sm:leading-[1.55]">
@@ -206,10 +195,7 @@ export default function InvestSentenceView({ f, levers, flash, onChange, onSellY
           )}
         </h1>
         <p className="m-0 max-w-3xl text-lg leading-relaxed text-ink-2 sm:text-xl">
-          {aheadFrom === null
-            ? `Shares stay ahead for all ${sell} years.`
-            : aheadFrom === 1 ? 'The property is ahead from the first year.'
-            : `Shares lead for the first ${aheadFrom - 1} ${aheadFrom === 2 ? 'year' : 'years'} while the property pays off its stamp duty and costs.`}{' '}
+          {describePropertyLead(years, sell)}{' '}
           {f.breakEven === null
             ? 'No price growth between −2% and 12% a year changes the winner.'
             : <>It needs prices to grow <strong className="font-semibold text-ink">{f.breakEven.toFixed(1)}%</strong> a year to draw level; you assumed {pct(input.growth)}.</>}
