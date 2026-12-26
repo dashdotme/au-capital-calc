@@ -1,7 +1,7 @@
 // Investment property vs a share ETF, for one investor on a salary, under the 2026–27 Budget
 // negative gearing and CGT reforms (law: Treasury Laws Amendment (Tax Reform No. 1) Act 2026).
 //
-// Sources, read 7 Nov 2026:
+// Sources, read 7 Nov 2026 (the Acts: 26 Dec 2026):
 // - ATO, "Tax reform – Boosting home ownership – Reforming negative gearing and capital gains
 //   tax" (updated 29 Jun 2026) and the Budget 2026–27 Tax Explainer "Negative Gearing and
 //   Capital Gains Tax Reform". From 1 Jul 2027:
@@ -18,11 +18,23 @@
 //   and it reduces the cost base (ATO, "Rental properties – capital works").
 // - Fittings (plant) are depreciating assets outside CGT: on sale they are taken to fetch their
 //   written-down value, so what was written off comes off the property's cost base too.
-// - Judgment calls on how the 2027 rules treat the cost base, which the explainer doesn't spell
-//   out: what was spent buying is indexed from purchase; deductions claimed (capital works,
-//   fittings) come off at the dollar amount claimed, not indexed; for a property held across
-//   1 Jul 2027, deductions and holding costs after that date belong to the indexed part; and
-//   indexation can reduce a gain to nil but not create a loss, as under the pre-1999 rules.
+// - The Acts (Tax Reform No. 1, No. 49 of 2026; No. 3, No. 112 of 2026):
+//   - Holding costs (the third element of the cost base) aren't indexed (s 114-1).
+//   - Quarantined losses come off the pre-Jul-2027 gain first, then the later one, both before
+//     the discount (s 102-5 method statement, steps 3 to 5).
+//   - The 30% minimum is tested on income tax before offsets and Medicare (s 119-10).
+//   - A new build (s 960-590) is a home built on vacant land, one that adds to the number of
+//     homes on a site, or a conversion, with its first certificate of occupancy after 12 May
+//     2026. A buyer within 24 months of that certificate also qualifies; later owners don't.
+//     The 50% discount then covers the whole gain (s 112-155(1)(e), s 115-102).
+//   - Indexation can reduce a gain to nil but not create a loss: the reduced cost base isn't
+//     indexed (Treasury's draft apportioning determination, Aug 2026, example 2).
+//   - The value on 1 Jul 2027 is the market value; the Act also lets the owner choose a formula
+//     that assumes steady growth, which isn't modelled.
+// - Judgment calls: deductions claimed (capital works, fittings) come off the cost before it is
+//   indexed, because deducted spending isn't part of the cost base (s 110-45); the Acts don't
+//   say so outright and there is no ATO example yet. For a property held across 1 Jul 2027,
+//   deductions after that date come off its value on that date.
 // - Second-hand plant and equipment in residential rentals bought since 9 May 2017 can't be
 //   depreciated (ATO), so only new builds get plant depreciation.
 // - Holding costs while land is vacant (here, during construction: interest, council rates and
@@ -43,12 +55,12 @@
 // invests the same amount; when it throws off cash, the property investor invests it in the
 // same ETF. Tax brackets rise with inflation, as elsewhere in the app.
 
-import { incomeTax } from './retirement';
+import { gainTax, incomeTax } from './retirement';
 import { investorStampDuty, type AuState } from './stampDuty';
 import { estimateLmi } from './homeBuyerSupport';
 import { landTax } from './landTax';
 import { NEW_HOME_DRAG_YEARS, NEW_HOME_GROWTH_DRAG } from './calculations';
-import { MINIMUM_GAIN_TAX, monthsUntilReform, type TaxRules } from './cgtReform';
+import { monthsUntilReform, type TaxRules } from './cgtReform';
 
 export { monthsUntilReform, type TaxRules };
 export type IpKind = 'new' | 'established';
@@ -164,19 +176,24 @@ function taxAt(income: number, cpi: number): number {
 /**
  * Tax on a capital gain on top of `otherIncome`: `discounted` is the already-halved part
  * (pre-Jul-2027 gains, or the new-build option), `real` the indexed gain after 1 Jul 2027,
- * which pays at least 30%. Medicare is included when testing the floor (a simplification).
+ * which pays at least 30% before Medicare.
  */
 export function capitalGainTax(otherIncome: number, discounted: number, real: number, cpi: number): number {
-  const base = taxAt(otherIncome, cpi);
-  const withDiscounted = taxAt(otherIncome + discounted, cpi);
-  const withAll = taxAt(otherIncome + discounted + real, cpi);
-  return withDiscounted - base + Math.max(withAll - withDiscounted, MINIMUM_GAIN_TAX * real);
+  return gainTax(otherIncome / cpi, discounted / cpi, real / cpi) * cpi;
 }
 
-/** Uses a carried-forward property loss against a gain: the real part first (it pays the most), then the discounted part. */
-function applyLoss(discounted: number, real: number, loss: number): [number, number] {
-  const fromReal = Math.min(real, loss);
-  return [Math.max(0, discounted - (loss - fromReal)), real - fromReal];
+/**
+ * Uses a carried-forward property loss against a gain in the Act's order: the gain to 1 Jul
+ * 2027 at its size before the discount (`discounted` is already halved), then the real gain.
+ */
+export function applyLoss(discounted: number, real: number, loss: number): [number, number] {
+  const fromEarlier = Math.min(2 * discounted, loss);
+  return [discounted - fromEarlier / 2, Math.max(0, real - (loss - fromEarlier))];
+}
+
+/** Cost base indexed by `factor`: deductions claimed come off before indexing, holding costs are added unindexed. */
+export function indexedCostBase(cost: number, claimed: number, holding: number, factor: number): number {
+  return (cost - claimed) * factor + holding;
 }
 
 /** Gain over an indexed cost; below it, a loss only as far as the sale falls short of the unindexed cost. */
@@ -410,15 +427,18 @@ export function runInvestmentProperty(input: IpInputs): IpResult {
         if (valueAtReform !== null) {
           // Bought before 1 Jul 2027: discount on the gain to then, indexation after
           // The value then, plus later holding costs, less deductions claimed since
-          const base = valueAtReform + holdingCosts - holdingAtReform;
+          const heldSince = holdingCosts - holdingAtReform;
           const claimedSince = claimed - claimedAtReform;
           const pre = valueAtReform - costBaseAtReform;
-          const post = indexedGain(proceeds, base - claimedSince, (base * cpi) / cpiAtReform - claimedSince);
+          const post = indexedGain(
+            proceeds, valueAtReform - claimedSince + heldSince,
+            indexedCostBase(valueAtReform, claimedSince, heldSince, cpi / cpiAtReform),
+          );
           const d = pre >= 0 ? 0.5 * Math.max(0, pre + Math.min(0, post)) : 0;
           const r = pre >= 0 ? Math.max(0, post) : Math.max(0, post + pre);
           propertyOptions.push({ method: 'split', d, r });
         } else {
-          propertyOptions.push({ method: 'indexation', d: 0, r: Math.max(0, proceeds - (spent * cpi - claimed)) });
+          propertyOptions.push({ method: 'indexation', d: 0, r: Math.max(0, proceeds - indexedCostBase(spent - holdingCosts, claimed, holdingCosts, cpi)) });
         }
         if (isNew) propertyOptions.push({ method: 'discount', d: Math.max(0, 0.5 * nominal), r: 0 });
       }

@@ -169,8 +169,8 @@ describe('closed-form oracles', () => {
     const value = 180000 * 1.07 ** 15;
     const real = value - 180000 * 1.025 ** 15;
     expect(run(45).rentNetPositionAfterTax).toBeCloseTo(value - 0.45 * real, 4);
-    // Below 30% the minimum tax applies
-    expect(run(20).rentNetPositionAfterTax).toBeCloseTo(value - 0.3 * real, 4);
+    // Below 30% the minimum tax applies, with the 2% Medicare levy on top
+    expect(run(20).rentNetPositionAfterTax).toBeCloseTo(value - 0.32 * real, 4);
     // Starting after 2 years: the gain to then keeps the discount; the value then is the new cost base
     const atReform = 180000 * 1.07 ** 2;
     const tax = 0.45 * (0.5 * (atReform - 180000) + value - atReform * 1.025 ** 13);

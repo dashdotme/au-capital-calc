@@ -190,8 +190,9 @@ export function LeavesOut({ lvr, open = false }: { lvr: number; open?: boolean }
         <p>
           <strong className="font-semibold text-ink">Tax details.</strong> Income tax uses the 2027–28 rates, with brackets rising with
           inflation. Both sell in one year while still earning the salary, which pushes more of the gain into higher brackets than
-          selling slowly in retirement would. The minimum tax exemption for pension recipients isn't modelled. New builds sold to a
-          second owner lose negative gearing and the discount, which may weigh on their resale value; that isn't modelled either.
+          selling slowly in retirement would. The minimum tax exemption for pension recipients isn't modelled. Someone who
+          buys a new build more than two years after it was finished loses negative gearing and the discount, which may weigh on its
+          resale value; that isn't modelled either. A knock-down rebuild that adds no extra home doesn't count as a new build.
         </p>
         <p>
           <strong className="font-semibold text-ink">Costs.</strong> Land tax assumes this is your only investment land; a second
@@ -199,8 +200,8 @@ export function LeavesOut({ lvr, open = false }: { lvr: number; open?: boolean }
           no special levies or major repairs.
         </p>
         <p>
-          <strong className="font-semibold text-ink">Sources.</strong> The 2027 rules are from the ATO and the Budget 2026–27 tax
-          explainer on negative gearing and CGT; stamp duty uses each state's 2026–27 investor (general) rates. Each default says
+          <strong className="font-semibold text-ink">Sources.</strong> The 2027 rules are from the two Tax Reform Acts passed in 2026, the ATO and the Budget 2026–27
+          tax explainer; stamp duty uses each state's 2026–27 investor (general) rates. Each default says
           where it comes from in the source code.
         </p>
       </div>

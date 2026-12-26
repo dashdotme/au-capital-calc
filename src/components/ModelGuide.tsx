@@ -350,8 +350,8 @@ function buyGroups({ property: p, rent: r, investment: inv, horizon }: BuyValues
         },
         {
           name: 'Capital gains tax on shares', ...pair(I.cgtRules ?? 'reform', inv.cgtRules ?? 'reform', (x) => (x === 'reform' ? 'From July 2027 (law)' : 'Old rules: 50% discount')),
-          what: `Under the law from 1 July 2027, gains made before that date keep the 50% discount. After it, each purchase is adjusted for inflation and the whole real gain is taxed, at no less than ${MINIMUM_GAIN_TAX * 100}%. People on the age pension are exempt from that minimum. "Old rules" taxes half of every gain, for comparison.`,
-          source: 'Budget 2026–27 tax explainer and ATO guidance (June 2026). The months left until July 2027 are counted from today.',
+          what: `Under the law from 1 July 2027, gains made before that date keep the 50% discount. After it, each purchase is adjusted for inflation and the whole real gain is taxed, at no less than ${MINIMUM_GAIN_TAX * 100}% plus Medicare. People on the age pension are exempt from that minimum. "Old rules" taxes half of every gain, for comparison.`,
+          source: 'Tax Reform No. 1 Act 2026, Budget 2026–27 tax explainer and ATO guidance (June 2026). The months left until July 2027 are counted from today.',
         },
         {
           name: 'Selling shares', ...pair(I.spreadSale ?? false, inv.spreadSale ?? false, (x) => (x ? 'Gradually' : 'All at once, at your income tax rate')),
@@ -449,8 +449,8 @@ function buyBuiltIn(): Group[] {
         },
         {
           name: 'Super', value: '15% in, 15% on earnings',
-          what: `Salary-sacrificed contributions are taxed 15% on the way in. The fund pays 15% on dividends and on two-thirds of capital gains. Withdrawals are tax-free from age ${SUPER_ACCESS_AGE}; before that the fund's capital gains tax is deducted. Super funds are assumed to keep their one-third discount after July 2027.`,
-          source: 'ATO key super rates, 2026–27. The treatment after 2027 is a judgment call. The extra 15% on contributions for incomes over $250k and tax-free earnings in retirement aren\'t modelled.',
+          what: `Salary-sacrificed contributions are taxed 15% on the way in. The fund pays 15% on dividends and on two-thirds of capital gains. Withdrawals are tax-free from age ${SUPER_ACCESS_AGE}; before that the fund's capital gains tax is deducted. Super funds keep their one-third discount after July 2027.`,
+          source: 'ATO key super rates, 2026–27. The treatment after 2027 follows tax firms\' reading of the new law. The extra 15% on contributions for incomes over $250k and tax-free earnings in retirement aren\'t modelled.',
         },
         {
           name: 'Age pension', value: `From ${PENSION_AGE}`,
@@ -514,7 +514,7 @@ function investGroups(ip: IpInputs): Group[] {
       rows: [
         {
           name: 'Type', ...pair(D.kind, ip.kind, (x) => (x === 'new' ? 'New build' : 'Established')),
-          what: `From July 2027 only new builds can be negatively geared, and only new builds can choose the 50% capital gains discount when sold. A new build pays stamp duty on the land only, earns no rent while it is built, and grows ${NEW_HOME_GROWTH_DRAG} point a year slower for its first ${NEW_HOME_DRAG_YEARS} years.`,
+          what: `From July 2027 only new builds can be negatively geared, and only new builds can choose the 50% capital gains discount when sold. A knock-down rebuild that adds no extra home doesn't count. A new build pays stamp duty on the land only, earns no rent while it is built, and grows ${NEW_HOME_GROWTH_DRAG} point a year slower for its first ${NEW_HOME_DRAG_YEARS} years.`,
           source: 'Budget 2026–27 tax explainer; the slower growth is the same judgment call as in Rent or Buy.',
         },
         {
@@ -713,7 +713,7 @@ function investBuiltIn(): Group[] {
         },
         {
           name: 'Capital gains tax', value: `Indexed, ${MINIMUM_GAIN_TAX * 100}% minimum`,
-          what: `Gains made before 1 July 2027 keep the 50% discount. After that the cost is adjusted for inflation and the real gain is taxed at your marginal rate, but no less than ${MINIMUM_GAIN_TAX * 100}%. This applies to shares too. A new build can use the 50% discount instead; the model picks whichever costs less tax.`,
+          what: `Gains made before 1 July 2027 keep the 50% discount. After that the cost is adjusted for inflation and the real gain is taxed at your marginal rate, but no less than ${MINIMUM_GAIN_TAX * 100}% plus Medicare. Depreciation you claimed comes off the cost before it is adjusted (our reading; there is no ATO example yet), and holding costs during construction aren't adjusted. This applies to shares too. A new build can use the 50% discount instead; the model picks whichever costs less tax.`,
           source: 'Budget 2026–27 tax explainer; ATO, June 2026. Judgment calls where the explainer is silent: purchase costs are indexed, depreciation already claimed is added back at the amount claimed, and indexation can cancel a gain but not create a loss.',
         },
         {
@@ -753,7 +753,7 @@ const INVEST_LEFT_OUT: [string, string][] = [
   ['Risk', 'Both sides grow smoothly. In reality one property in one suburb, mostly bought with borrowed money, can swing much further than a fund of thousands of companies.'],
   ['Your time', 'Tenants, repairs and paperwork take hours. Shares take none.'],
   ['Selling in retirement', 'Both sell in one year on top of a full salary. Selling slowly after you stop working would mean less tax for both, and the pension exemption from the 30% minimum isn\'t modelled here.'],
-  ['Resale of a new build', 'The second owner of a new build loses negative gearing and the discount, which may lower what they will pay. That isn\'t modelled beyond the slower early growth.'],
+  ['Resale of a new build', 'Someone who buys a new build more than 24 months after its occupancy certificate loses negative gearing and the discount, which may lower what they will pay. That isn\'t modelled beyond the slower early growth.'],
   ['Lumpy costs', 'No special levies, major repairs or rate rises. Mortgage insurance isn\'t claimed as a deduction.'],
   ['A second property', 'Land tax assumes this is your only investment land. A second one shares the threshold and pays much more.'],
   ['Borrowing to buy shares', 'The shares investor uses only their own cash. A geared share portfolio would be the closer match to a geared property.'],

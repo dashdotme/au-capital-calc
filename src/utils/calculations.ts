@@ -1,8 +1,8 @@
-import { MINIMUM_GAIN_TAX, monthsUntilReform } from './cgtReform';
+import { minimumTaxGap, monthsUntilReform } from './cgtReform';
 import type { PropertyInputs, RentInputs, InvestmentInputs, YearlySnapshot, ScenarioValue, ScenarioResults } from '../types';
 import { moveStampDuty } from './stampDuty';
 import {
-  PENSION_AGE, SUPER_ACCESS_AGE, SUPER_CONTRIBUTIONS_TAX, SUPER_EARNINGS_TAX, SUPER_TAXABLE_GAIN,
+  MEDICARE_LEVY, PENSION_AGE, SUPER_ACCESS_AGE, SUPER_CONTRIBUTIONS_TAX, SUPER_EARNINGS_TAX, SUPER_TAXABLE_GAIN,
   agePension, rentAssistance, spreadGainTax,
 } from './retirement';
 
@@ -74,6 +74,14 @@ export interface RatePaths {
  * indexing the cost base to `cpi`, at no less than 30% unless `floorExempt`. Sales are
  * proportional across holdings, so one indexed cost base (in base-period dollars) is exact.
  */
+/** Tax on a gain: `discounted` is taxed as income, `real` as income but at least 30% before Medicare */
+type GainTax = (discounted: number, real: number) => number;
+
+/** Gain tax at one marginal rate, which includes the Medicare levy */
+function flatGainTax(discounted: number, real: number, rate: number): number {
+  return (discounted + real) * rate + minimumTaxGap(real, real * Math.max(0, rate - MEDICARE_LEVY));
+}
+
 export class Portfolio {
   value = 0;
   costBase = 0;
@@ -166,8 +174,8 @@ export class Portfolio {
   private gains(): { discounted: number; real: number } {
     const proceeds = this.value * (1 - this.feeRate);
     if (!this.reformed) return { discounted: Math.max(0, proceeds - this.costBase) * this.taxableGainShare, real: 0 };
-    // Indexation can wipe out a gain but not create a loss (as under the pre-1999 rules; a
-    // judgment call for the 2027 ones): below the indexed cost, only a fall below the
+    // Indexation can wipe out a gain but not create a loss (the reduced cost base isn't
+    // indexed; Treasury's Aug 2026 apportioning draft, example 2): below the indexed cost, only a fall below the
     // unindexed cost counts
     const indexedCost = this.realCost * this.cpi;
     const real = proceeds >= indexedCost ? proceeds - indexedCost : Math.min(0, proceeds - this.costBase);
@@ -177,13 +185,11 @@ export class Portfolio {
     return { discounted: locked, real };
   }
 
-  /** CGT on selling everything now; `gainTax` turns a taxable gain into tax (default: flat `taxRate`). */
-  private saleTax(gainTax: (taxableGain: number) => number = (g) => g * this.taxRate): number {
+  /** CGT on selling everything now; `gainTax` turns the gain into tax (default: flat `taxRate`). */
+  private saleTax(gainTax: GainTax = (d, r) => flatGainTax(d, r, this.taxRate)): number {
     const { discounted, real } = this.gains();
-    const tax = (g: number) => (g > 0 ? gainTax(g) : 0);
-    const total = tax(discounted + real);
-    if (real <= 0 || this.floorExempt) return total;
-    return Math.max(total, tax(discounted) + MINIMUM_GAIN_TAX * real);
+    // Without the minimum, the real gain is taxed like any other income
+    return this.floorExempt ? gainTax(discounted + real, 0) : gainTax(discounted, real);
   }
 
   /**
@@ -209,7 +215,7 @@ export class Portfolio {
   }
 
   /** Value if everything were sold today, after brokerage and CGT. */
-  liquidationValue(gainTax?: (taxableGain: number) => number): number {
+  liquidationValue(gainTax?: GainTax): number {
     return this.value * (1 - this.feeRate) - this.saleTax(gainTax) + this.cash;
   }
 }
@@ -269,11 +275,11 @@ export function runComparison(
   const saleYears = investmentInputs.saleYears ?? 1;
   const saleIncome = investmentInputs.saleIncome ?? 0;
 
-  /** Tax on the discounted gain when selling shares, in the year whose price index is `index`. */
-  const shareSaleTax = (index: number) => (taxableGain: number) =>
+  /** Tax on the gain when selling shares, in the year whose price index is `index`. */
+  const shareSaleTax = (index: number): GainTax => (discounted, real) =>
     spreadSale
-      ? spreadGainTax(taxableGain / index, saleYears, couple ? 2 : 1, saleIncome) * index
-      : taxableGain * marginalTaxRate;
+      ? spreadGainTax(discounted / index, saleYears, couple ? 2 : 1, saleIncome, real / index) * index
+      : flatGainTax(discounted, real, marginalTaxRate);
   /** Super is tax-free to withdraw once retired past preservation age; before that the fund's CGT applies. */
   const superAfterTax = (fund: Portfolio, age: number) =>
     age >= SUPER_ACCESS_AGE ? fund.holdingValue() : fund.liquidationValue();

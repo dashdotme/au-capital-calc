@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { breakEvenGrowth, capitalGainTax, monthsUntilReform, runInvestmentProperty, stampDutyFor, type IpInputs } from './investmentProperty';
+import { applyLoss, breakEvenGrowth, capitalGainTax, indexedCostBase, monthsUntilReform, runInvestmentProperty, stampDutyFor, type IpInputs } from './investmentProperty';
 import { investorStampDuty } from './stampDuty';
 import { DEFAULT_IP } from '../defaults';
 
@@ -14,8 +14,28 @@ describe('capital gains under the 2027 reform', () => {
     expect(capitalGainTax(300000, 0, real, 1)).toBeCloseTo(16303, 0);
   });
 
-  it('charges at least 30% on a real gain, even with no other income', () => {
-    expect(capitalGainTax(0, 0, 10000, 1)).toBeCloseTo(3000, 6);
+  it('charges at least 30% on a real gain, before the low income offset and Medicare', () => {
+    // $10k gain, no other income: 30% = $3,000, less the $700 offset, plus $200 Medicare
+    expect(capitalGainTax(0, 0, 10000, 1)).toBeCloseTo(2500, 6);
+    // $20k gain on $20k salary: $6,000 + $400 Medicare; the offset had cleared $252 of tax on
+    // the salary and now covers $700 - 0.05 × $2,500 = $575
+    expect(capitalGainTax(20000, 0, 20000, 1)).toBeCloseTo(6000 + 400 - (575 - 252), 6);
+  });
+
+  it('adds no top-up when the brackets already take 30%', () => {
+    expect(capitalGainTax(100000, 0, 20000, 1)).toBeCloseTo(0.32 * 20000, 6);
+  });
+
+  it('uses carried-forward losses on the earlier gain first, before its discount', () => {
+    // $30k gain to July 2027 (halved: $15k), $50k after it
+    expect(applyLoss(15000, 50000, 10000)).toEqual([10000, 50000]);
+    expect(applyLoss(15000, 50000, 40000)).toEqual([0, 40000]);
+    expect(applyLoss(15000, 50000, 100000)).toEqual([0, 0]);
+  });
+
+  it('takes depreciation off the cost before indexing, and leaves holding costs unindexed', () => {
+    // $500k spent, $100k claimed, $20k of holding costs, prices up 50%: 400 × 1.5 + 20
+    expect(indexedCostBase(500000, 100000, 20000, 1.5)).toBe(620000);
   });
 
   it('leaves the discounted part at marginal rates', () => {

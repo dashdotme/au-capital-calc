@@ -37,6 +37,8 @@ export const SUPER_EARNINGS_TAX = 0.15;
 /** Share of a super fund's capital gain that is taxed after the one-third discount */
 export const SUPER_TAXABLE_GAIN = 2 / 3;
 
+import { minimumTaxGap } from './cgtReform';
+
 const FORTNIGHTS = 26;
 
 /** [over, base tax, rate above] — resident rates from 2027–28 */
@@ -47,7 +49,7 @@ const BRACKETS: [number, number, number][] = [
   [135000, 30752, 0.37],
   [190000, 51102, 0.45],
 ];
-const MEDICARE_LEVY = 0.02;
+export const MEDICARE_LEVY = 0.02;
 
 /** Low income tax offset: $700, less 5c per dollar over $37,500, then 1.5c per dollar over $45,000 */
 function lito(income: number): number {
@@ -56,25 +58,46 @@ function lito(income: number): number {
   return Math.max(0, 325 - 0.015 * (income - 45000));
 }
 
-/** Income tax plus Medicare levy on a taxable income, today's dollars. */
-export function incomeTax(income: number): number {
-  if (income <= 0) return 0;
+/** Tax from the brackets alone, before offsets and the Medicare levy */
+function basicTax(income: number): number {
   let tax = 0;
   for (const [over, base, rate] of BRACKETS) {
     if (income > over) tax = base + rate * (income - over);
   }
-  return Math.max(0, tax - lito(income)) + income * MEDICARE_LEVY;
+  return tax;
+}
+
+/**
+ * Income tax plus Medicare levy on a taxable income, today's dollars. `extra` is any top-up
+ * from the minimum tax on gains: it applies "before applying offsets" (s 119-1 ITAA 1997), so
+ * the low income offset can still reduce it.
+ */
+export function incomeTax(income: number, extra = 0): number {
+  if (income <= 0) return 0;
+  return Math.max(0, basicTax(income) + extra - lito(income)) + income * MEDICARE_LEVY;
+}
+
+/**
+ * Tax on a capital gain on top of `otherIncome`, today's dollars: `discounted` is the
+ * already-halved part, `real` the indexed gain from after 1 Jul 2027, which pays at least 30%
+ * before Medicare.
+ */
+export function gainTax(otherIncome: number, discounted: number, real: number): number {
+  const before = otherIncome + discounted;
+  const gap = minimumTaxGap(real, basicTax(before + real) - basicTax(before));
+  return incomeTax(before + real, gap) - incomeTax(otherIncome);
 }
 
 /**
  * Tax on a capital gain (already discounted) sold evenly over `years`, split between
- * `people`, each with `otherIncome` of other taxable income in each of those years.
+ * `people`, each with `otherIncome` of other taxable income in each of those years. `real` is
+ * a further gain that pays the 30% minimum.
  */
-export function spreadGainTax(taxableGain: number, years: number, people: number, otherIncome: number): number {
-  if (taxableGain <= 0) return 0;
+export function spreadGainTax(discounted: number, years: number, people: number, otherIncome: number, real = 0): number {
+  if (discounted + real <= 0) return 0;
   const n = Math.max(1, Math.round(years)) * Math.max(1, people);
   const base = Math.max(0, otherIncome);
-  return n * (incomeTax(base + taxableGain / n) - incomeTax(base));
+  return n * gainTax(base, discounted / n, real / n);
 }
 
 interface PensionTest {
